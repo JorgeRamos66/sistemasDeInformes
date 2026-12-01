@@ -69,7 +69,8 @@ begin
     c := public.nuevo_codigo();
     begin
       insert into public.informes (codigo, datos, ciclo, departamento, asignatura)
-      values (c, p_datos, p_datos->>'ciclo', p_datos->>'departamento', p_datos->>'asignatura');
+      values (c, p_datos || jsonb_build_object('fecha', (now() at time zone 'America/Argentina/Buenos_Aires')::date),
+              p_datos->>'ciclo', p_datos->>'departamento', p_datos->>'asignatura');
       return c;
     exception when unique_violation then null; -- código repetido (casi imposible): reintenta
     end;
@@ -88,7 +89,8 @@ begin
     raise exception 'Datos inválidos';
   end if;
   update public.informes
-     set datos = p_datos, ciclo = p_datos->>'ciclo', departamento = p_datos->>'departamento',
+     set datos = p_datos || jsonb_build_object('fecha', (now() at time zone 'America/Argentina/Buenos_Aires')::date),
+         ciclo = p_datos->>'ciclo', departamento = p_datos->>'departamento',
          asignatura = p_datos->>'asignatura', updated_at = now()
    where codigo = upper(trim(p_codigo));
   return found;

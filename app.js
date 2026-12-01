@@ -59,6 +59,7 @@ function field(f, d) {
       ${f.filas.map(([n, l]) => `<tr><td>${l}</td>${['c', 'r'].map(c => `<td>${inp(n + '_' + c, l + ' (' + col(c) + ')')}</td><td data-pct="${n}_${c}"></td>`).join('')}</tr>`).join('')}</table></div>
       <p class="hint">(*) Deben contarse los alumnos que figuran en la planilla de alumnado y nunca asistieron a clase o que registraron su asistencia en las dos primeras semanas de clase solamente. El total de cursantes y los porcentajes se calculan solos.</p>`;
   }
+  if (f.type === 'date') return `<label>${f.label}<input name="${f.k}" value="${hoy(v).split('-').reverse().join('/')}" readonly tabindex="-1"></label>`;
   return `<label>${f.label}<input type="${f.type}" name="${f.k}" value="${esc(v)}"></label>`;
 }
 
@@ -97,6 +98,9 @@ function refresh() { // secciones completadas, total de cursantes y porcentajes 
   });
 }
 
+// Fecha de hoy (Argentina) como AAAA-MM-DD; si ya hay una guardada, la muestra tal cual.
+const hoy = v => v || new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Argentina/Buenos_Aires' });
+
 function collect() {
   const f = $('#form'), q = s => [...f.querySelectorAll(s)], d = {};
   for (const s of FORM.secciones) for (const x of s.campos) {
@@ -106,6 +110,7 @@ function collect() {
     else if (x.type === 'matrix') d[k] = x.filas.map((_, i) => f.querySelector(`[name="${k}|${i}"]:checked`)?.value ?? '');
     else if (x.type === 'tabla') d[k] = q(`[data-t="${k}"] tbody tr`).map(tr => Object.fromEntries(x.cols.map(c => [c.k, tr.querySelector(`[name="${k}|${c.k}"]`).value])));
     else if (x.type === 'stats') d[k] = Object.fromEntries(q(`[name^="${k}|"]`).map(e => [e.name.split('|')[1], e.value]));
+    else if (x.type === 'date') d[k] = hoy(); // fecha de guardado; el servidor la vuelve a fijar
     else d[k] = f.elements[k].value;
   }
   return d;
