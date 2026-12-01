@@ -131,6 +131,8 @@ async function save() {
     if (error || !data) { msg('No se pudo guardar' + (error ? ': ' + error.message : '. El informe ya no existe.')); return false; }
   }
   cur.datos = datos; dirty = false; showCode();
+  const fi = $('#form').querySelector('input:disabled[name="fecha"]'); // campo bloqueado: mostrar la fecha recién guardada
+  if (fi) fi.value = datos.fecha.split('-').reverse().join('/');
   msg(nueva ? `Guardado. El código de este informe es ${cur.codigo}` : 'Guardado');
   return true;
 }
