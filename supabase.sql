@@ -159,5 +159,22 @@ begin
   return found;
 end $$;
 
-revoke all on function public.admin_listar(text), public.admin_eliminar(text, text) from public;
-grant execute on function public.admin_listar(text), public.admin_eliminar(text, text) to anon, authenticated;
+-- Como actualizar_informe, pero conserva la fecha que mande el admin (el docente no puede cambiarla).
+create or replace function public.admin_actualizar(p_clave text, p_codigo text, p_datos jsonb) returns boolean
+language plpgsql security definer set search_path = '' as $$
+begin
+  if p_clave is null or p_clave <> (select c.clave from public.config_admin c limit 1) then
+    raise exception 'No autorizado';
+  end if;
+  if jsonb_typeof(p_datos) <> 'object' or pg_column_size(p_datos) > 200000 then
+    raise exception 'Datos inválidos';
+  end if;
+  update public.informes
+     set datos = p_datos, ciclo = p_datos->>'ciclo', departamento = p_datos->>'departamento',
+         asignatura = p_datos->>'asignatura', updated_at = now()
+   where codigo = upper(trim(p_codigo));
+  return found;
+end $$;
+
+revoke all on function public.admin_listar(text), public.admin_eliminar(text, text), public.admin_actualizar(text, text, jsonb) from public;
+grant execute on function public.admin_listar(text), public.admin_eliminar(text, text), public.admin_actualizar(text, text, jsonb) to anon, authenticated;
